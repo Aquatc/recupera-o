@@ -1,0 +1,80 @@
+﻿@page "/veiculos/excluir/{Id:int}"
+@rendermode InteractiveServer
+@using CRUDVEICULOS.DAO
+@using CRUDVEICULOS.Model
+@inject VeiculoDAO dao
+@inject NavigationManager NavigationManager
+
+<PageTitle>Excluir Veículo</PageTitle>
+
+<h2 class="fw-bold mb-4">Excluir Veículo</h2>
+
+@if (!veiculoEncontrado)
+{
+    <div class="alert alert-warning" role="alert">
+        Veículo não encontrado.
+        <a href="/veiculos" class="alert-link">Voltar para a lista</a>
+    </div>
+}
+else
+{
+    @if (!string.IsNullOrEmpty(mensagemErro))
+    {
+        <div class="alert alert-danger" role="alert">@mensagemErro</div>
+    }
+
+    <div class="alert alert-danger" role="alert">
+        Tem certeza de que deseja excluir este veículo? Esta ação não pode ser desfeita.
+    </div>
+
+    <dl class="row mb-4">
+        <dt class="col-sm-3">Placa</dt>
+        <dd class="col-sm-9">@veiculo.Placa</dd>
+        <dt class="col-sm-3">Marca</dt>
+        <dd class="col-sm-9">@veiculo.Marca</dd>
+        <dt class="col-sm-3">Modelo</dt>
+        <dd class="col-sm-9">@veiculo.Modelo</dd>
+        <dt class="col-sm-3">Ano</dt>
+        <dd class="col-sm-9">@veiculo.Ano</dd>
+        <dt class="col-sm-3">Cor</dt>
+        <dd class="col-sm-9">@veiculo.Cor</dd>
+    </dl>
+
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-danger" @onclick="ConfirmarExclusao">Excluir</button>
+        <a href="/veiculos" class="btn btn-light border">Cancelar</a>
+    </div>
+}
+
+@code {
+    private Veiculo veiculo = new();
+    private bool veiculoEncontrado = true;
+    private string? mensagemErro;
+
+    [Parameter]
+    public int Id { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        var veiculoCarregado = dao.BuscarPorId(Id);
+        veiculoEncontrado = veiculoCarregado is not null;
+
+        if (veiculoCarregado is not null)
+        {
+            veiculo = veiculoCarregado;
+        }
+    }
+
+    private void ConfirmarExclusao()
+    {
+        try
+        {
+            dao.Excluir(Id);
+            NavigationManager.NavigateTo("/veiculos?sucesso=exclusao");
+        }
+        catch (Exception)
+        {
+            mensagemErro = "Não foi possível excluir o veículo. Tente novamente.";
+        }
+    }
+}

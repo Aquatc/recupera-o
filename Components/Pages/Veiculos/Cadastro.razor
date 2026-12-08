@@ -1,0 +1,143 @@
+﻿@page "/veiculos/cadastro"
+@page "/veiculos/editar/{Id:int}"
+@rendermode InteractiveServer
+@using CRUDVEICULOS.DAO
+@using CRUDVEICULOS.Model
+@inject VeiculoDAO dao
+@inject NavigationManager NavigationManager
+
+<PageTitle>@Titulo</PageTitle>
+
+<h2 class="fw-bold mb-4">@Titulo</h2>
+
+@if (Id.HasValue && !veiculoEncontrado)
+{
+    <div class="alert alert-warning" role="alert">
+        Veículo não encontrado.
+        <a href="/veiculos" class="alert-link">Voltar para a lista</a>
+    </div>
+}
+else
+{
+    @if (!string.IsNullOrEmpty(mensagemErro))
+    {
+        <div class="alert alert-danger" role="alert">@mensagemErro</div>
+    }
+
+    <EditForm Model="veiculo" OnValidSubmit="Salvar">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="alert alert-danger" />
+
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label for="placa" class="form-label">Placa</label>
+                <InputText id="placa" class="form-control" @bind-Value="veiculo.Placa" />
+                <ValidationMessage For="() => veiculo.Placa" />
+            </div>
+            <div class="col-md-4">
+                <label for="marca" class="form-label">Marca</label>
+                <InputText id="marca" class="form-control" @bind-Value="veiculo.Marca" />
+                <ValidationMessage For="() => veiculo.Marca" />
+            </div>
+            <div class="col-md-4">
+                <label for="modelo" class="form-label">Modelo</label>
+                <InputText id="modelo" class="form-control" @bind-Value="veiculo.Modelo" />
+                <ValidationMessage For="() => veiculo.Modelo" />
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label for="ano" class="form-label">Ano</label>
+                <InputNumber id="ano" class="form-control" @bind-Value="veiculo.Ano" />
+                <ValidationMessage For="() => veiculo.Ano" />
+            </div>
+            <div class="col-md-4">
+                <label for="cor" class="form-label">Cor</label>
+                <InputText id="cor" class="form-control" @bind-Value="veiculo.Cor" />
+                <ValidationMessage For="() => veiculo.Cor" />
+            </div>
+            <div class="col-md-4">
+                <label for="combustivel" class="form-label">Combustível</label>
+                <InputSelect id="combustivel" class="form-select" @bind-Value="veiculo.Combustivel">
+                    <option value="Flex">Flex</option>
+                    <option value="Gasolina">Gasolina</option>
+                    <option value="Etanol">Etanol</option>
+                    <option value="Diesel">Diesel</option>
+                    <option value="GNV">GNV</option>
+                    <option value="Elétrico">Elétrico</option>
+                    <option value="Híbrido">Híbrido</option>
+                </InputSelect>
+                <ValidationMessage For="() => veiculo.Combustivel" />
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label for="quilometragem" class="form-label">Quilometragem</label>
+                <InputNumber id="quilometragem" class="form-control" @bind-Value="veiculo.Quilometragem" />
+                <ValidationMessage For="() => veiculo.Quilometragem" />
+            </div>
+            <div class="col-md-6">
+                <label for="valor" class="form-label">Valor</label>
+                <InputNumber id="valor" class="form-control" @bind-Value="veiculo.Valor" />
+                <ValidationMessage For="() => veiculo.Valor" />
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">@(Id.HasValue ? "Atualizar" : "Salvar")</button>
+            <a href="/veiculos" class="btn btn-light border">Cancelar</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    private Veiculo veiculo = new();
+    private bool veiculoEncontrado = true;
+    private string? mensagemErro;
+
+    [Parameter]
+    public int? Id { get; set; }
+
+    private string Titulo => Id.HasValue ? "Editar Veículo" : "Cadastro de Veículo";
+
+    protected override void OnParametersSet()
+    {
+        if (!Id.HasValue)
+        {
+            veiculo = new Veiculo();
+            veiculoEncontrado = true;
+            return;
+        }
+
+        var veiculoCarregado = dao.BuscarPorId(Id.Value);
+        veiculoEncontrado = veiculoCarregado is not null;
+
+        if (veiculoCarregado is not null)
+        {
+            veiculo = veiculoCarregado;
+        }
+    }
+
+    private void Salvar()
+    {
+        try
+        {
+            if (Id.HasValue)
+            {
+                dao.Atualizar(veiculo);
+                NavigationManager.NavigateTo("/veiculos?sucesso=edicao");
+            }
+            else
+            {
+                dao.Inserir(veiculo);
+                NavigationManager.NavigateTo("/veiculos?sucesso=cadastro");
+            }
+        }
+        catch (Exception)
+        {
+            mensagemErro = "Não foi possível salvar o veículo. Verifique os dados e tente novamente.";
+        }
+    }
+}
